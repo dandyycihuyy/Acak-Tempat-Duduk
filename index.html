@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acak Tempat Duduk Kelas</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --desk-color: #ffffff;
+            --desk-border: #94a3b8;
+            --accent-color: #60a5fa; /* Biru pastel */
+            --board-color: #ffffff;
+            --text-color: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 20px; color: var(--text-color); }
+
+        /* Area Kontrol (Input Nama & Tombol) */
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 800px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #3b82f6; }
+
+        /* Layout Kelas */
+        .classroom {
+            position: relative;
+            background: #e2e8f0;
+            padding: 40px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            width: fit-content;
+        }
+
+        /* Papan Tulis & Pintu */
+        .front-area {
+            display: flex;
+            justify-content: center; /* Papan tulis di tengah */
+            position: relative;
+            width: 100%;
+            height: 60px;
+        }
+
+        .whiteboard {
+            width: 50%;
+            height: 60px;
+            background: var(--board-color);
+            border: 4px solid #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 4px;
+        }
+
+        .door {
+            position: absolute;
+            right: -20px; /* Geser ke kanan sesuai gambar */
+            top: 0;
+            width: 60px;
+            height: 80px;
+            background: #cbd5e1;
+            border: 2px solid #94a3b8;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transform: rotate(180deg); /* Supaya teks terbaca dari luar */
+        }
+
+        /* Area Meja */
+        .seating-layout {
+            display: flex;
+            gap: 40px; /* Jarak antar kolom besar */
+            justify-content: center;
+        }
+
+        .column-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px; /* Jarak antar baris meja */
+        }
+
+        /* Geser kolom tengah sedikit ke bawah sesuai gambar */
+        .column-group.middle {
+            margin-top: 60px; 
+        }
+
+        .desk-pair {
+            display: flex;
+            border: 1px solid var(--desk-border);
+            background: white;
+        }
+
+        .seat {
+            width: 70px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            padding: 2px;
+            border: 1px solid #e2e8f0;
+            transition: background 0.3s;
+            overflow: hidden;
+            word-wrap: break-word;
+        }
+
+        .seat:first-child { border-right: 1px solid var(--desk-border); }
+
+        /* Animasi saat diacak */
+        .highlight {
+            background-color: #fde047; /* Kuning saat mengacak */
+            transform: scale(1.05);
+        }
+        
+        /* Warna-warni minimalis untuk hasil */
+        .filled {
+            background-color: #dbeafe; /* Biru muda */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Spin Tempat Duduk X-Animasi</h1>
+
+    <div class="controls">
+        <p>Nama siswa:</p>
+        <textarea id="studentNames" placeholder="Siswa 1&#10;Siswa 2&#10;..."></textarea>
+        <br>
+        <button onclick="spinSeats()">Sung Acak</button>
+        <p id="countInfo" style="font-size: 0.9em; color: #64748b; margin-top: 5px;">Jumlah nama: 0 / 34</p>
+    </div>
+
+    <div class="classroom">
+        <div class="front-area">
+            <div class="whiteboard">Papan Tulis</div>
+            <div class="door">Pintu</div>
+        </div>
+
+        <div class="seating-layout">
+            <div class="column-group" id="col-1">
+                </div>
+
+            <div class="column-group middle" id="col-2">
+                 </div>
+
+            <div class="column-group middle" id="col-3">
+                 </div>
+
+            <div class="column-group" id="col-4">
+                 </div>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi Layout sesuai gambar:
+        // Col 1: 4 pasang, Col 2: 4 pasang, Col 3: 4 pasang, Col 4: 5 pasang
+        const layoutConfig = [4, 4, 4, 5]; 
+        const totalSeats = 34;
+
+        // Inisialisasi awal
+        document.addEventListener('DOMContentLoaded', () => {
+            generateSeats();
+            populateDefaultNames();
+            updateCount();
+        });
+
+        const textarea = document.getElementById('studentNames');
+        textarea.addEventListener('input', updateCount);
+        alert("Follow ig kelas kami @were10animation");
+
+        function updateCount() {
+            const names = getNamesFromInput();
+            document.getElementById('countInfo').innerText = `Jumlah nama: ${names.length} / ${totalSeats}`;
+        }
+
+        function populateDefaultNames() {
+            let defaultNames = [];
+            for (let i = 1; i <= totalSeats; i++) {
+                defaultNames.push(`Siswa ${i}`);
+            }
+            textarea.value = defaultNames.join('\n');
+            updateCount();
+        }
+
+        function getNamesFromInput() {
+            return textarea.value.split('\n').map(n => n.trim()).filter(n => n !== '');
+        }
+
+        // Fungsi membuat elemen kursi HTML
+        function generateSeats() {
+            let seatIndex = 0;
+            
+            layoutConfig.forEach((rows, colIndex) => {
+                const colId = `col-${colIndex + 1}`;
+                const container = document.getElementById(colId);
+                container.innerHTML = ''; // Reset
+
+                for (let r = 0; r < rows; r++) {
+                    const pairDiv = document.createElement('div');
+                    pairDiv.className = 'desk-pair';
+                    
+                    // Buat 2 kursi per meja
+                    for (let s = 0; s < 2; s++) {
+                        const seatDiv = document.createElement('div');
+                        seatDiv.className = 'seat';
+                        seatDiv.id = `seat-${seatIndex}`;
+                        seatDiv.innerText = 'Kosong';
+                        pairDiv.appendChild(seatDiv);
+                        seatIndex++;
+                    }
+                    container.appendChild(pairDiv);
+                }
+            });
+        }
+
+        async function spinSeats() {
+            const names = getNamesFromInput();
+            if (names.length === 0) {
+                alert("Masukkan nama siswa terlebih dahulu!");
+                return;
+            }
+
+            // Shuffle algorithm (Fisher-Yates)
+            function shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            const seats = document.querySelectorAll('.seat');
+            
+            // Efek Animasi "Spinning"
+            let spinCount = 0;
+            const maxSpins = 10; // Berapa kali berkedip sebelum berhenti
+            
+            const interval = setInterval(() => {
+                // Acak sementara untuk efek visual
+                const tempNames = shuffle([...names]);
+                
+                seats.forEach((seat, index) => {
+                    if (index < tempNames.length) {
+                        seat.innerText = tempNames[index];
+                        seat.classList.add('highlight');
+                    } else {
+                        seat.innerText = "-";
+                        seat.classList.remove('highlight');
+                    }
+                });
+                
+                spinCount++;
+                if (spinCount >= maxSpins) {
+                    clearInterval(interval);
+                    finalizeSeating(names);
+                }
+            }, 100); // Kecepatan kedip (100ms)
+        }
+
+        function finalizeSeating(originalNames) {
+            // Pengacakan final yang sebenarnya
+            let finalNames = [...originalNames];
+            
+            // Acak berkali-kali untuk memastikan random
+            for(let i=0; i<5; i++) {
+                for (let j = finalNames.length - 1; j > 0; j--) {
+                    const k = Math.floor(Math.random() * (j + 1));
+                    [finalNames[j], finalNames[k]] = [finalNames[k], finalNames[j]];
+                }
+            }
+
+            const seats = document.querySelectorAll('.seat');
+            
+            seats.forEach((seat, index) => {
+                seat.classList.remove('highlight');
+                seat.classList.remove('filled');
+                
+                if (index < finalNames.length) {
+                    seat.innerText = finalNames[index];
+                    seat.classList.add('filled');
+                } else {
+                    seat.innerText = "Kosong";
+                }
+            });
+        }
+    </script>
+</body>
+</html>
