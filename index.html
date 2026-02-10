@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acak Tempat Duduk Kelas</title>
+    <title>Acak Tempat Duduk Kelas (34 Kursi)</title>
     <style>
         :root {
             --bg-color: #f0f4f8;
-            --desk-color: #ffffff;
             --desk-border: #94a3b8;
-            --accent-color: #60a5fa; /* Biru pastel */
+            --accent-color: #60a5fa;
             --board-color: #ffffff;
             --text-color: #334155;
         }
@@ -27,7 +26,6 @@
 
         h1 { margin-bottom: 20px; color: var(--text-color); }
 
-        /* Area Kontrol (Input Nama & Tombol) */
         .controls {
             background: white;
             padding: 20px;
@@ -41,13 +39,20 @@
 
         textarea {
             width: 100%;
-            height: 100px;
+            height: 150px;
             padding: 10px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             margin-bottom: 10px;
             font-family: inherit;
             resize: vertical;
+            font-size: 11px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
         }
 
         button {
@@ -63,8 +68,12 @@
         }
 
         button:hover { background-color: #3b82f6; }
+        
+        button.reset {
+            background-color: #94a3b8;
+        }
+        button.reset:hover { background-color: #64748b; }
 
-        /* Layout Kelas */
         .classroom {
             position: relative;
             background: #e2e8f0;
@@ -74,12 +83,12 @@
             flex-direction: column;
             gap: 40px;
             width: fit-content;
+            overflow-x: auto;
         }
 
-        /* Papan Tulis & Pintu */
         .front-area {
             display: flex;
-            justify-content: center; /* Papan tulis di tengah */
+            justify-content: center;
             position: relative;
             width: 100%;
             height: 60px;
@@ -100,7 +109,7 @@
 
         .door {
             position: absolute;
-            right: -20px; /* Geser ke kanan sesuai gambar */
+            right: -20px;
             top: 0;
             width: 60px;
             height: 80px;
@@ -112,23 +121,21 @@
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            transform: rotate(180deg); /* Supaya teks terbaca dari luar */
+            transform: rotate(180deg);
         }
 
-        /* Area Meja */
         .seating-layout {
             display: flex;
-            gap: 40px; /* Jarak antar kolom besar */
+            gap: 30px;
             justify-content: center;
         }
 
         .column-group {
             display: flex;
             flex-direction: column;
-            gap: 15px; /* Jarak antar baris meja */
+            gap: 15px;
         }
 
-        /* Geser kolom tengah sedikit ke bawah sesuai gambar */
         .column-group.middle {
             margin-top: 60px; 
         }
@@ -140,31 +147,31 @@
         }
 
         .seat {
-            width: 70px;
-            height: 50px;
+            width: 75px;
+            height: 55px;
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
-            font-size: 12px;
+            font-size: 10px;
             padding: 2px;
             border: 1px solid #e2e8f0;
             transition: background 0.3s;
             overflow: hidden;
             word-wrap: break-word;
+            line-height: 1.1;
         }
 
         .seat:first-child { border-right: 1px solid var(--desk-border); }
 
-        /* Animasi saat diacak */
         .highlight {
-            background-color: #fde047; /* Kuning saat mengacak */
+            background-color: #fde047;
             transform: scale(1.05);
+            font-weight: bold;
         }
         
-        /* Warna-warni minimalis untuk hasil */
         .filled {
-            background-color: #dbeafe; /* Biru muda */
+            background-color: #dbeafe;
         }
     </style>
 </head>
@@ -173,11 +180,15 @@
     <h1>Spin Tempat Duduk X-Animasi</h1>
 
     <div class="controls">
-        <p>Nama siswa:</p>
-        <textarea id="studentNames" placeholder="Siswa 1&#10;Siswa 2&#10;..."></textarea>
-        <br>
-        <button onclick="spinSeats()">Sung Acak</button>
-        <p id="countInfo" style="font-size: 0.9em; color: #64748b; margin-top: 5px;">Jumlah nama: 0 / 34</p>
+        <p>Nama Siswa:</p>
+        <textarea id="studentNames"></textarea>
+        
+        <div class="btn-group">
+            <button class="reset" onclick="populateDefaultNames()">Reset Nama</button>
+            <button onclick="spinSeats()">Sung Acak</button>
+        </div>
+        
+        <p id="countInfo" style="font-size: 0.9em; color: #64748b; margin-top: 10px;">Jumlah: 0</p>
     </div>
 
     <div class="classroom">
@@ -187,74 +198,108 @@
         </div>
 
         <div class="seating-layout">
-            <div class="column-group" id="col-1">
-                </div>
-
-            <div class="column-group middle" id="col-2">
-                 </div>
-
-            <div class="column-group middle" id="col-3">
-                 </div>
-
-            <div class="column-group" id="col-4">
-                 </div>
+            <div class="column-group" id="col-1"></div>
+            <div class="column-group middle" id="col-2"></div>
+            <div class="column-group middle" id="col-3"></div>
+            <div class="column-group" id="col-4"></div>
         </div>
     </div>
 
     <script>
-        // Konfigurasi Layout sesuai gambar:
-        // Col 1: 4 pasang, Col 2: 4 pasang, Col 3: 4 pasang, Col 4: 5 pasang
+        // ==========================================
+        //  DAFTAR NAMA SISWA (Total 35 Nama di Gambar)
+        // ==========================================
+        const daftarNamaSiswa = [
+            "ALYA PUTRI RAMADHANI",
+            "AULIA FITRI HARYANTI",
+            "AZKIA DZHULFA RAMADHANI",
+            "BINTANG DAFA SAPUTRA",
+            "BYANKA MAGI ANDHARESTA",
+            "DANDY AHMAD",
+            "DESTA PRATAMA SHIFA",
+            "DIANTI AYU NAZWA",
+            "DWI WARADHANA DAHAYU",
+            "FANAYA HAYA KHADZIYAH",
+            "FARREL MA' RUF KHULAIDAH",
+            "FAUZAN FERDIANSYAH",
+            "ISNA SYAFIRA",
+            "KEYSA PUTRI JAYANTI",
+            "KHANSA KIRANA PUTRI",
+            "LA VIONNA DE GABRIELA",
+            "MUHAMAD RIZKY ARDIANSYAH",
+            "MUHAMMAD FATHUR RIZQI",
+            "MUHAMMAD GIBRANT BRILIANT",
+            "MUHAMMAD NURKAHFI IDHAM KHAERULLAH",
+            "NAAFILAH NUR FAADIYAH",
+            "PUTRI AMELIA",
+            "RAFA ADLIANSAH",
+            "RAISYAH TRIANA PUTRI",
+            "REASTY GALLU DIASARI",
+            "REZA PUTRA SANTOSA",
+            "RIZKA DWI JUNIAR",
+            "SHIRAZY MUBARAK ABIGAIL PUTRA ARDIAN",
+            "SYARIF AINAL YAKIN",
+            "TRI MAULIDIYAH MAQFIROH",
+            "ULFATUN NISSA",
+            "VERREL DAFFA PUTRA",
+            "VIERRA PRADA PRAMESWARI PAMBUDI",
+            "XENAZ NOOR AIMEE ABDILLAH"
+        ];
+        // ==========================================
+
+        // Konfigurasi Layout: Total 34 Kursi
+        // Kolom 1 (4 meja x 2) + Kolom 2 (4 meja x 2) + Kolom 3 (4 meja x 2) + Kolom 4 (5 meja x 2)
+        // 8 + 8 + 8 + 10 = 34
         const layoutConfig = [4, 4, 4, 5]; 
         const totalSeats = 34;
+        
+        const textarea = document.getElementById('studentNames');
 
-        // Inisialisasi awal
         document.addEventListener('DOMContentLoaded', () => {
             generateSeats();
             populateDefaultNames();
-            updateCount();
         });
 
-        const textarea = document.getElementById('studentNames');
         textarea.addEventListener('input', updateCount);
-        alert("Follow ig kelas kami @were10animation");
+
+        function populateDefaultNames() {
+            textarea.value = daftarNamaSiswa.join('\n');
+            updateCount();
+        }
 
         function updateCount() {
             const names = getNamesFromInput();
-            document.getElementById('countInfo').innerText = `Jumlah nama: ${names.length} / ${totalSeats}`;
-        }
-
-        function populateDefaultNames() {
-            let defaultNames = [];
-            for (let i = 1; i <= totalSeats; i++) {
-                defaultNames.push(`Siswa ${i}`);
+            const infoText = document.getElementById('countInfo');
+            infoText.innerText = `Jumlah: ${names.length} / ${totalSeats} Kursi`;
+            alert("Follow ig kelas kami @were10animation");
+            
+            if(names.length > totalSeats) {
+                infoText.style.color = "red";
+                infoText.innerText += " (Nama berlebih!)";
+            } else {
+                infoText.style.color = "#64748b";
             }
-            textarea.value = defaultNames.join('\n');
-            updateCount();
         }
 
         function getNamesFromInput() {
             return textarea.value.split('\n').map(n => n.trim()).filter(n => n !== '');
         }
 
-        // Fungsi membuat elemen kursi HTML
         function generateSeats() {
             let seatIndex = 0;
-            
             layoutConfig.forEach((rows, colIndex) => {
                 const colId = `col-${colIndex + 1}`;
                 const container = document.getElementById(colId);
-                container.innerHTML = ''; // Reset
+                container.innerHTML = ''; 
 
                 for (let r = 0; r < rows; r++) {
                     const pairDiv = document.createElement('div');
                     pairDiv.className = 'desk-pair';
-                    
-                    // Buat 2 kursi per meja
                     for (let s = 0; s < 2; s++) {
                         const seatDiv = document.createElement('div');
                         seatDiv.className = 'seat';
                         seatDiv.id = `seat-${seatIndex}`;
-                        seatDiv.innerText = 'Kosong';
+                        seatDiv.innerText = '-';
                         pairDiv.appendChild(seatDiv);
                         seatIndex++;
                     }
@@ -265,12 +310,19 @@
 
         async function spinSeats() {
             const names = getNamesFromInput();
+            
             if (names.length === 0) {
-                alert("Masukkan nama siswa terlebih dahulu!");
+                alert("Daftar nama kosong!");
                 return;
             }
 
-            // Shuffle algorithm (Fisher-Yates)
+            // Peringatan jika nama lebih banyak dari kursi
+            if (names.length > totalSeats) {
+                const proceed = confirm(`Ada ${names.length} nama, tapi hanya ${totalSeats} kursi. \n${names.length - totalSeats} nama paling bawah mungkin tidak akan dapat kursi. Lanjutkan?`);
+                if (!proceed) return;
+            }
+
+            // Shuffle
             function shuffle(array) {
                 for (let i = array.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -281,14 +333,11 @@
 
             const seats = document.querySelectorAll('.seat');
             
-            // Efek Animasi "Spinning"
             let spinCount = 0;
-            const maxSpins = 10; // Berapa kali berkedip sebelum berhenti
+            const maxSpins = 12;
             
             const interval = setInterval(() => {
-                // Acak sementara untuk efek visual
                 const tempNames = shuffle([...names]);
-                
                 seats.forEach((seat, index) => {
                     if (index < tempNames.length) {
                         seat.innerText = tempNames[index];
@@ -304,15 +353,13 @@
                     clearInterval(interval);
                     finalizeSeating(names);
                 }
-            }, 100); // Kecepatan kedip (100ms)
+            }, 80);
         }
 
         function finalizeSeating(originalNames) {
-            // Pengacakan final yang sebenarnya
             let finalNames = [...originalNames];
             
-            // Acak berkali-kali untuk memastikan random
-            for(let i=0; i<5; i++) {
+            for(let i=0; i<10; i++) { 
                 for (let j = finalNames.length - 1; j > 0; j--) {
                     const k = Math.floor(Math.random() * (j + 1));
                     [finalNames[j], finalNames[k]] = [finalNames[k], finalNames[j]];
@@ -325,11 +372,13 @@
                 seat.classList.remove('highlight');
                 seat.classList.remove('filled');
                 
-                if (index < finalNames.length) {
+                // Pastikan hanya mengisi jika index masih dalam jangkauan jumlah kursi
+                if (index < finalNames.length && index < totalSeats) {
                     seat.innerText = finalNames[index];
                     seat.classList.add('filled');
                 } else {
-                    seat.innerText = "Kosong";
+                    seat.innerText = "KOSONG";
+                    seat.style.backgroundColor = "#e2e8f0";
                 }
             });
         }
